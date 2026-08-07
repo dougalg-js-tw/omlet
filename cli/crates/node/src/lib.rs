@@ -133,6 +133,48 @@ fn map_error<E: Into<Error>>(internal_error: E) -> napi::Error {
     }
 }
 
+/// Default stack size (in bytes) for the worker thread that runs the parser.
+///
+/// swc's parser is recursive-descent with no depth guard, so a pathologically
+/// deeply nested source file (typically a minified/bundled artifact) can exhaust
+/// the default thread stack and abort the whole process — on Apple Silicon this
+/// surfaces as an `illegal hardware instruction` (SIGILL) when the stack guard
+/// page is hit. Running the parse on a thread with a large stack raises that
+/// ceiling far beyond any realistic hand-written source. This is only reserved
+/// virtual address space; pages are committed lazily as the stack grows.
+const DEFAULT_PARSER_STACK_SIZE: usize = 512 * 1024 * 1024; // 512 MiB
+
+/// Runs `f` on a dedicated worker thread with a large stack (see
+/// [`DEFAULT_PARSER_STACK_SIZE`]; overridable via `OMLET_PARSER_STACK_SIZE_MB`)
+/// and returns its result. All heavy, `Rc`-based work stays on that thread; only
+/// the `Send` inputs and result cross the boundary. A panic on the worker is
+/// converted into a `napi::Error` rather than tearing down the process.
+fn run_on_large_stack<T, F>(thread_name: &str, f: F) -> napi::Result<T>
+where
+    F: FnOnce() -> napi::Result<T> + Send + 'static,
+    T: Send + 'static,
+{
+    let stack_size = std::env::var("OMLET_PARSER_STACK_SIZE_MB")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .map(|mb| mb * 1024 * 1024)
+        .unwrap_or(DEFAULT_PARSER_STACK_SIZE);
+
+    thread::Builder::new()
+        .name(thread_name.to_string())
+        .stack_size(stack_size)
+        .spawn(f)
+        .map_err(|e| {
+            napi::Error::from_reason(format!("failed to spawn parser worker thread: {}", e))
+        })?
+        .join()
+        .unwrap_or_else(|_| {
+            Err(napi::Error::from_reason(
+                "parser worker thread panicked while analyzing the project",
+            ))
+        })
+}
+
 #[derive(Serialize, Debug)]
 #[serde(tag = "type")]
 pub enum ObjectPropNapiValue {
@@ -486,16 +528,18 @@ pub async fn analyze(
     project_setup: ProjectSetupExternal,
     git_history_limit: i64,
 ) -> napi::Result<AnalyzerResultNapiValue> {
-    analyze_sync(
-        project_root,
-        repo_root,
-        input_patterns,
-        ignore_patterns,
-        log_level,
-        log_file_path,
-        project_setup,
-        Some(git_history_limit as u64),
-    )
+    run_on_large_stack("omlet-analyze", move || {
+        analyze_sync(
+            project_root,
+            repo_root,
+            input_patterns,
+            ignore_patterns,
+            log_level,
+            log_file_path,
+            project_setup,
+            Some(git_history_limit as u64),
+        )
+    })
 }
 
 fn analyze_sync(
@@ -628,16 +672,18 @@ pub async fn parse(
     project_setup: ProjectSetupExternal,
     git_history_limit: i64,
 ) -> napi::Result<String> {
-    parse_sync(
-        project_root,
-        repo_root,
-        input_patterns,
-        ignore_patterns,
-        log_level,
-        log_file_path,
-        project_setup,
-        Some(git_history_limit as u64),
-    )
+    run_on_large_stack("omlet-parse", move || {
+        parse_sync(
+            project_root,
+            repo_root,
+            input_patterns,
+            ignore_patterns,
+            log_level,
+            log_file_path,
+            project_setup,
+            Some(git_history_limit as u64),
+        )
+    })
 }
 
 fn parse_sync(
@@ -762,13 +808,15 @@ pub async fn analyze_partial(
     ignore_patterns: Vec<String>,
     project_setup: ProjectSetupExternal,
 ) -> napi::Result<AnalyzerResultNapiValue> {
-    analyze_sync_partial(
-        project_root,
-        modified_files,
-        related_files,
-        ignore_patterns,
-        project_setup,
-    )
+    run_on_large_stack("omlet-analyze-partial", move || {
+        analyze_sync_partial(
+            project_root,
+            modified_files,
+            related_files,
+            ignore_patterns,
+            project_setup,
+        )
+    })
 }
 
 fn analyze_sync_partial(

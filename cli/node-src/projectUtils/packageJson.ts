@@ -31,7 +31,7 @@ export function isEsModuleCondition(key: string): key is EsModuleCondition {
 }
 
 type ExportsObject = {
-    [K in ExportCondition]?: string;
+    [K in ExportCondition]?: ExportsValue;
 };
 
 export type ExportsValue = string | string[] | ExportsObject;
