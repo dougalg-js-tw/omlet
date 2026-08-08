@@ -2,6 +2,7 @@ use std::{fmt, path::Path, rc::Rc};
 
 use ahash::{AHashMap, AHashSet};
 use logger::{debug, trace};
+use rayon::prelude::*;
 use relative_path::{RelativePath, RelativePathBuf};
 use serde::Serialize;
 use std::sync::{Arc, RwLock};
@@ -63,6 +64,57 @@ impl fmt::Display for ParserError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "Parser error: {}", self.reason.join("\n"))
     }
+}
+
+/// A file that has been read and parsed but not yet inspected.
+///
+/// Deliberately free of `Rc`/`RefCell` so it is `Send`: reading and parsing are
+/// the bulk of the parse phase and can be spread across threads, while building
+/// the `Rc`-linked scope graph cannot.
+pub struct ParsedSource {
+    source_path: RelativePathBuf,
+    source_map: Lrc<SourceMap>,
+    swc_module: SwcModule,
+}
+
+/// How many files are read and parsed before the batch is inspected.
+///
+/// Large enough to keep every core busy, small enough that only a batch of
+/// ASTs is alive at once rather than the whole project's. Parsing the whole
+/// project up front costs roughly twice the peak memory for no extra speed:
+/// inspection is serial either way, so it is the same total work either side of
+/// the barrier.
+const PARSE_BATCH_SIZE: usize = 64;
+
+/// Read, parse and inspect every given file, parsing in parallel.
+///
+/// Reading and parsing are `Send` and run across all cores; inspection builds
+/// `Rc`-linked scope data and so runs on the calling thread. Modules and
+/// `parser_errors` come back in `file_paths` order, identical to parsing
+/// serially.
+pub fn build_modules(
+    file_paths: &[RelativePathBuf],
+    project_root: &Path,
+    module_resolver: &Rc<ModuleResolver>,
+    parser_errors: &mut Vec<ParserError>,
+) -> Vec<Module> {
+    let mut modules = Vec::with_capacity(file_paths.len());
+
+    for batch in file_paths.chunks(PARSE_BATCH_SIZE) {
+        let parsed: Vec<Result<ParsedSource, ParserError>> = batch
+            .par_iter()
+            .map(|path| Module::parse_source(path, project_root))
+            .collect();
+
+        for result in parsed {
+            match result {
+                Ok(parsed) => modules.push(Module::from_parsed_source(parsed, module_resolver)),
+                Err(error) => parser_errors.push(error),
+            }
+        }
+    }
+
+    modules
 }
 
 #[derive(Serialize)]
@@ -244,6 +296,20 @@ impl Module {
         project_root: &Path,
         module_resolver: &Rc<ModuleResolver>,
     ) -> Result<Self, ParserError> {
+        Ok(Module::from_parsed_source(
+            Module::parse_source(file_path, project_root)?,
+            module_resolver,
+        ))
+    }
+
+    /// Read a file from disk and parse it into an AST, without inspecting it.
+    ///
+    /// This half of the work holds no `Rc`, so it is `Send` and can run on a
+    /// worker thread — see [`parse_sources`].
+    pub fn parse_source(
+        file_path: &RelativePath,
+        project_root: &Path,
+    ) -> Result<ParsedSource, ParserError> {
         debug!("Parsing file at {}", &file_path.to_string());
 
         let source_map = Lrc::<SourceMap>::default();
@@ -252,9 +318,26 @@ impl Module {
             .map_err(|err| ParserError::new(vec![err.to_string()], file_path.to_string()))?;
         let swc_module = parse_module(&source_map, &source_file)?;
 
-        let module_path = file_path.to_relative_path_buf();
+        Result::Ok(ParsedSource {
+            source_path: file_path.to_relative_path_buf(),
+            swc_module,
+            source_map,
+        })
+    }
 
-        let id = module_resolver.get_module_id(module_path.as_str());
+    /// Inspect an already-parsed source to build the module's exports,
+    /// declarations and scopes.
+    ///
+    /// Inspection produces `Rc`-linked graph data, so unlike [`Module::parse_source`]
+    /// it has to run on the thread that will own the resulting `Module`.
+    pub fn from_parsed_source(parsed: ParsedSource, module_resolver: &Rc<ModuleResolver>) -> Self {
+        let ParsedSource {
+            source_path,
+            source_map,
+            swc_module,
+        } = parsed;
+
+        let id = module_resolver.get_module_id(source_path.as_str());
         let mut inspector = Inspector::new(
             id.clone(),
             module_resolver.clone(),
@@ -266,8 +349,8 @@ impl Module {
         let exports = inspector.collect_exports();
         let declarations = inspector.collect_declarations();
         let scopes = inspector.collect_scopes();
-        Result::Ok(Module {
-            source_path: module_path,
+        Module {
+            source_path,
             id,
             created_at: None,
             updated_at: None,
@@ -276,7 +359,7 @@ impl Module {
             declarations,
             scopes,
             source_map: Arc::from(source_map),
-        })
+        }
     }
 
     fn get_scope(&self, symbol: &Symbol) -> Option<&Rc<ReferenceScopePtr>> {

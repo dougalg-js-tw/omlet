@@ -8,6 +8,7 @@ name = "omlet"
 
 [dependencies]
 ahash = "0.7.6"
+rayon = "1.10"
 relative-path = { version = "1.6.0", features = ["serde"] }
 serde = { version = "1.0", features = ["rc"] }
 swc = "0.185.0"

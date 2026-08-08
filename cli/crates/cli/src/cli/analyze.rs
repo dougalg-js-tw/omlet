@@ -9,7 +9,7 @@ use logger::info;
 use omlet::{
     analyzer::{Analyzer, AnalyzerResult},
     module_resolver::ModuleResolver,
-    parser::Module,
+    parser::{build_modules, Module},
 };
 use relative_path::RelativePathBuf;
 use serde_yaml::{Error, Mapping, Value};
@@ -107,13 +107,18 @@ pub fn run(
     });
 
     let all_files: Vec<RelativePathBuf> = list_all_project_files(&project_root).unwrap().collect();
-    let mut modules: Vec<Rc<RefCell<Module>>> = vec![];
-    for module_path in all_files {
-        info!("Parsing file at {}", &module_path.to_string());
-
-        modules.push(Rc::new(RefCell::new(
-            Module::new(&module_path, project_root, module_resolver).unwrap(),
-        )));
+    let mut parser_errors = vec![];
+    let modules: Vec<Rc<RefCell<Module>>> = build_modules(
+        &all_files,
+        project_root,
+        module_resolver,
+        &mut parser_errors,
+    )
+    .into_iter()
+    .map(|module| Rc::new(RefCell::new(module)))
+    .collect();
+    if let Some(error) = parser_errors.into_iter().next() {
+        panic!("{}", error);
     }
 
     let file_dates = rx.recv().unwrap();

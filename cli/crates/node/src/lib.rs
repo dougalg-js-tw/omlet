@@ -17,7 +17,7 @@ use napi_derive::napi;
 use memory_stats::memory_stats;
 use omlet::{
     analyzer::{Analyzer, AnalyzerError},
-    parser::{Module, ObjectPropValue, ParserError, PropValue},
+    parser::{build_modules, Module, ObjectPropValue, ParserError, PropValue},
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -599,16 +599,13 @@ fn analyze_sync(
     );
 
     let start = Instant::now();
-    let mut parser_errors = vec![];
-    let modules: Vec<Rc<RefCell<Module>>> = all_files
-        .iter()
-        .map(|path| Module::new(&path, &project_root, &module_resolver))
-        .filter_map(|r| {
-            r.map_err(|e| parser_errors.push(Error::from(e)))
-                .ok()
-                .map(|module| Rc::new(RefCell::new(module)))
-        })
-        .collect();
+    let mut errors = vec![];
+    let modules: Vec<Rc<RefCell<Module>>> =
+        build_modules(&all_files, &project_root, &module_resolver, &mut errors)
+            .into_iter()
+            .map(|module| Rc::new(RefCell::new(module)))
+            .collect();
+    let parser_errors: Vec<Error> = errors.into_iter().map(Error::from).collect();
     let parse_duration = start.elapsed().as_millis() as u64;
     let after_parse_rss = get_current_process_rss();
 
@@ -725,12 +722,9 @@ fn parse_sync(
     let project_setup = ProjectSetup::from(project_setup);
     let module_resolver = Rc::new(ModuleResolver::new(project_setup, &all_files));
 
-    let mut parser_errors = vec![];
-    let mut modules = input_files
-        .iter()
-        .map(|path| Module::new(&path, &project_root, &module_resolver))
-        .filter_map(|r| r.map_err(|e| parser_errors.push(Error::from(e))).ok())
-        .collect::<Vec<Module>>();
+    let mut errors = vec![];
+    let mut modules = build_modules(&input_files, &project_root, &module_resolver, &mut errors);
+    let parser_errors: Vec<Error> = errors.into_iter().map(Error::from).collect();
 
     let file_dates = rx.recv().map_err(map_error)??;
     for module in modules.iter_mut() {
@@ -857,17 +851,14 @@ fn analyze_sync_partial(
     );
 
     let start = Instant::now();
-    let mut parser_errors = vec![];
+    let mut errors = vec![];
 
-    let modules: Vec<Rc<RefCell<Module>>> = input_files
-        .iter()
-        .map(|path| Module::new(&path, &project_root, &module_resolver))
-        .filter_map(|r| {
-            r.map_err(|e| parser_errors.push(Error::from(e)))
-                .ok()
-                .map(|module| Rc::new(RefCell::new(module)))
-        })
-        .collect();
+    let modules: Vec<Rc<RefCell<Module>>> =
+        build_modules(&input_files, &project_root, &module_resolver, &mut errors)
+            .into_iter()
+            .map(|module| Rc::new(RefCell::new(module)))
+            .collect();
+    let parser_errors: Vec<Error> = errors.into_iter().map(Error::from).collect();
 
     let parse_duration = start.elapsed().as_millis() as u64;
     let after_parse_rss = get_current_process_rss();

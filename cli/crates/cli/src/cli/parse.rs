@@ -24,10 +24,16 @@ pub fn run(
             get_file_dates(&PathBuf::from(root), Some(git_history_limit), &pathspec).unwrap();
         tx.send(file_dates).unwrap();
     });
-    let modules: Vec<parser::Module> = input_files
-        .iter()
-        .map(|path| parser::Module::new(path, project_root, module_resolver).unwrap())
-        .collect();
+    let mut parser_errors = vec![];
+    let modules: Vec<parser::Module> = parser::build_modules(
+        input_files,
+        project_root,
+        module_resolver,
+        &mut parser_errors,
+    );
+    if let Some(error) = parser_errors.into_iter().next() {
+        panic!("{}", error);
+    }
 
     let file_dates = rx.recv().unwrap();
     for mut module in modules {
