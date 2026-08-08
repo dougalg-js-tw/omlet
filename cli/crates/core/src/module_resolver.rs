@@ -85,6 +85,10 @@ impl PartialOrd for ModuleId {
 
 lazy_static! {
     static ref FILE_EXTENSION_RE: Regex = Regex::new("\\.[jt]sx?$").unwrap();
+    // Matches an absolute path on either POSIX or Windows, where a Windows path
+    // may start with any drive letter followed by a colon and either separator.
+    // Compiled once: `resolve_import_path` runs for every import in the project.
+    static ref ABSOLUTE_PATH_RE: Regex = Regex::new(r"^(/|\w:\\|\\|\w:/)").unwrap();
 }
 
 impl ModuleId {
@@ -675,9 +679,7 @@ impl ModuleResolver {
         // If the OS is Windows, the path can start with any drive letter followed by a colon
         // We need to support both file separator options
         // For example, both `C:/path/to/file`, `C:\path\to\file`, `/path/to/file`, and `\path\to\file` should be supported
-        let absolute_path_regex = Regex::new(r"^(/|\w:\\|\\|\w:/)").unwrap();
-
-        if absolute_path_regex.is_match(import_path) {
+        if ABSOLUTE_PATH_RE.is_match(import_path) {
             let relative_path = diff_paths(
                 Path::new(import_path),
                 Path::new(&self.project_setup.absolute_path),

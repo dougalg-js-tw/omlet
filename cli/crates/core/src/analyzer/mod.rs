@@ -9,6 +9,7 @@ use std::{
 
 use ahash::{AHashMap, AHashSet};
 use derivative::Derivative;
+use lazy_static::lazy_static;
 use regex::Regex;
 use relative_path::RelativePathBuf;
 use serde::Serialize;
@@ -28,6 +29,11 @@ mod styled_components;
 use styled_components::{
     STYLED_COMPONENTS, STYLED_COMPONENTS_MACRO_MODULE_NAME, STYLED_COMPONENTS_MODULE_NAME,
 };
+
+lazy_static! {
+    // Compiled once: `Component::from_export` runs for every component found.
+    static ref INDEX_FILE_RE: Regex = Regex::new(r"index.[jt]sx?$").unwrap();
+}
 
 #[derive(Serialize, Debug, Eq, PartialEq, Clone)]
 pub struct Export {
@@ -147,14 +153,13 @@ impl Component {
     ) -> Self {
         let module_name = {
             let module_id = &export.module_id;
-            let index_re = Regex::new(r"index.[jt]sx?$").unwrap();
 
             if module_id.path == "" {
                 module_id.pkg_name.clone()
             } else {
                 let file_name = module_id.path.file_name().unwrap();
 
-                let resolution_path = if index_re.is_match(file_name) {
+                let resolution_path = if INDEX_FILE_RE.is_match(file_name) {
                     module_id.path.parent().map_or_else(
                         || RelativePathBuf::from(&module_id.pkg_name),
                         |parent| parent.to_relative_path_buf(),

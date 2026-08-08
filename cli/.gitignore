@@ -14,3 +14,6 @@ omlet.out.json
 # Allow
 !samples/**/dist
 !samples/**/node_modules
+
+# Benchmark profiler output (large, machine-specific)
+scripts/bench/results/profile*.txt
