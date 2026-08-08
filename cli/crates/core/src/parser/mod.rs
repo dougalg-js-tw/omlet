@@ -127,8 +127,38 @@ pub struct Module {
     pub declarations: Vec<Rc<Declaration>>,
     pub scopes: Vec<Rc<ReferenceScopePtr>>,
     pub body: Vec<ModuleItem>,
+    /// Lookup index over `declarations`, which stays a `Vec` because its order
+    /// is part of the serialised output.
+    #[serde(skip_serializing)]
+    declarations_by_symbol: AHashMap<Symbol, Rc<Declaration>>,
+    /// Lookup index over `scopes`, keyed on each scope's owning symbol.
+    #[serde(skip_serializing)]
+    scopes_by_owner: AHashMap<Symbol, Rc<ReferenceScopePtr>>,
     #[serde(skip_serializing)]
     source_map: Arc<SourceMap>,
+}
+
+/// Index declarations by their symbol for O(1) lookup.
+fn index_declarations(declarations: &[Rc<Declaration>]) -> AHashMap<Symbol, Rc<Declaration>> {
+    declarations
+        .iter()
+        .map(|declaration| (declaration.symbol.clone(), Rc::clone(declaration)))
+        .collect()
+}
+
+/// Index scopes by their owning symbol for O(1) lookup.
+///
+/// Several scopes can share an owner; the first one wins, matching the
+/// linear search this replaces.
+fn index_scopes(scopes: &[Rc<ReferenceScopePtr>]) -> AHashMap<Symbol, Rc<ReferenceScopePtr>> {
+    let mut index: AHashMap<Symbol, Rc<ReferenceScopePtr>> = AHashMap::new();
+
+    for scope in scopes {
+        let owner = scope.borrow().get_owner().clone();
+        index.entry(owner).or_insert_with(|| Rc::clone(scope));
+    }
+
+    index
 }
 
 #[derive(Clone, Debug, Default)]
@@ -285,6 +315,8 @@ impl Module {
             updated_at: None,
             body: swc_module.body,
             exports,
+            declarations_by_symbol: index_declarations(&declarations),
+            scopes_by_owner: index_scopes(&scopes),
             declarations,
             scopes,
             source_map: Arc::from(source_map),
@@ -356,6 +388,8 @@ impl Module {
             updated_at: None,
             body: swc_module.body,
             exports,
+            declarations_by_symbol: index_declarations(&declarations),
+            scopes_by_owner: index_scopes(&scopes),
             declarations,
             scopes,
             source_map: Arc::from(source_map),
@@ -363,11 +397,7 @@ impl Module {
     }
 
     fn get_scope(&self, symbol: &Symbol) -> Option<&Rc<ReferenceScopePtr>> {
-        (&self.scopes).iter().find(|s| {
-            let scope = s.borrow();
-
-            scope.is_owned_by(symbol)
-        })
+        self.scopes_by_owner.get(symbol)
     }
 
     pub fn get_html_elements_recursive(
@@ -456,13 +486,7 @@ impl Module {
     }
 
     pub fn get_declaration(&self, symbol: &Symbol) -> Option<Rc<Declaration>> {
-        (&self.declarations).iter().find_map(|decl| {
-            if &decl.symbol == symbol {
-                Some(Rc::clone(decl))
-            } else {
-                None
-            }
-        })
+        self.declarations_by_symbol.get(symbol).map(Rc::clone)
     }
 
     pub fn get_inferred_type(&self, reference: &Reference) -> Rc<InferredType> {

@@ -560,6 +560,10 @@ impl ReferenceScope {
         symbol == &self.owner
     }
 
+    pub fn get_owner(&self) -> &Symbol {
+        &self.owner
+    }
+
     pub fn get_references(&self) -> &AHashSet<Reference> {
         &self.references
     }
