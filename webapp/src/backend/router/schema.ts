@@ -198,6 +198,8 @@ export const cliAnalysisDataSchema = joi.object<AnalysisResult>({
         path: joi.string().allow(""),
         source_package_name: joi.string(),
     })).optional(),
+    // Backdates the analysis on the workspace timeline. Only honored when ALLOW_ANALYSIS_BACKFILL is set.
+    analyzed_at: joi.date().max("now").optional(),
 }).unknown(true);
 
 const equalityFilterSchema = joi.object({

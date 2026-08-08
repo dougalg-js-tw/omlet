@@ -777,6 +777,16 @@ apiRouter.post("/workspaces/:workspaceSlug/analyses",
                 },
             } = req;
 
+            // Reject rather than silently ignore, so a backfill run fails on its first step
+            // instead of quietly stacking every analysis on today's date.
+            if (body.analyzed_at && !config.ALLOW_ANALYSIS_BACKFILL) {
+                throw new ClientError(
+                    httpStatus.BAD_REQUEST,
+                    ErrorResponseCode.BAD_REQUEST,
+                    { details: { message: "Backfilling analyses is not enabled on this server. Set ALLOW_ANALYSIS_BACKFILL=true to accept analyzed_at." } }
+                );
+            }
+
             const userId = auth!.userId;
             const workspace = await getWorkspaceIfAuthorized(workspaceSlug, UserPermission.WRITE, { auth });
             await markAnalysisAsInProgress(workspace.id);

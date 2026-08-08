@@ -1,8 +1,10 @@
+import { randomBytes } from "crypto";
 import { type PaginationResult as MongoPaginationResult } from "mongo-cursor-pagination";
 import mongoose, { Types as MongooseTypes } from "mongoose";
 
 import { ModuleType } from "../../../cliDataModels/ModuleType";
 import { type Repository } from "../../../cliDataModels/Repository";
+import { config } from "../../../config/backend";
 import { withAnalysisWriteLock, cacheValue, getCachedValue, deleteCachedValue } from "../cache/cache";
 import {
     createDependencyGraphDoc,
@@ -100,47 +102,77 @@ interface AnalysisDocData extends AnalysisViewModel {
     repository?: Repository;
 }
 
+/**
+ * Builds an ObjectId whose embedded timestamp is `date`, with random low bytes.
+ *
+ * Over-time charts label each point with the analysis ObjectId's timestamp (see
+ * `analyseTimeSeriesData`), so a backdated analysis needs a matching id or it still plots at today.
+ * `ObjectId.createFromTime` zeroes the trailing 8 bytes and would collide for two analyses in the
+ * same second, hence the random suffix.
+ */
+export function objectIdAtTime(date: Date): MongooseTypes.ObjectId {
+    const timestampHex = Math.floor(date.getTime() / 1000).toString(16).padStart(8, "0");
+
+    return new MongooseTypes.ObjectId(`${timestampHex}${randomBytes(8).toString("hex")}`);
+}
+
 async function createAnalysisDoc(workspaceId: string, userId: string, data: AnalysisDocData): Promise<AnalysisDoc> {
-    const [analysisDoc] = await AnalysisModel.insertMany(
-        [{
-            workspace: new MongooseTypes.ObjectId(workspaceId),
-            packageNames: data.packageNames,
-            tags: data.tags.map(tag => tag.toDoc()),
-            createdBy: new MongooseTypes.ObjectId(userId),
-            meta: {
-                numOfComponents: data.meta.num_of_components,
-                numOfExports: data.meta.num_of_exports,
-                numOfModules: data.meta.num_of_modules,
-                numOfDependencies: data.meta.num_of_dependencies,
-                numOfCommits: data.meta.num_of_commits,
-                numOfDeltas: data.meta.num_of_deltas,
-                analyzeDurationMsec: data.meta.analyze_duration_msec,
-                parseDurationMsec: data.meta.parse_duration_msec,
-                dateExtractionMsec: data.meta.date_extraction_msec,
-                durationMsec: data.meta.duration_msec,
-                cliVersion: data.meta.cli_version || "unknown",
-                cliParams: data.meta.cli_params,
-                cliConfig: data.meta.cli_config,
-                nodeVersion: data.meta.node_version,
-                argv: data.meta.argv,
-                ...(
-                    data.meta.device_info ? {
-                        deviceInfo: data.meta.device_info,
-                    } : {}
-                ),
-            },
+    // `analyzed_at` arrives as a string — request validation checks it against the schema but
+    // doesn't write Joi's coerced Date back onto the body.
+    const analyzedAt = config.ALLOW_ANALYSIS_BACKFILL && data.analyzed_at
+        ? new Date(data.analyzed_at)
+        : undefined;
+
+    const analysisDoc = new AnalysisModel({
+        ...(
+            analyzedAt ? {
+                _id: objectIdAtTime(analyzedAt),
+                createdAt: analyzedAt,
+                updatedAt: analyzedAt,
+            } : {}
+        ),
+        workspace: new MongooseTypes.ObjectId(workspaceId),
+        packageNames: data.packageNames,
+        tags: data.tags.map(tag => tag.toDoc()),
+        createdBy: new MongooseTypes.ObjectId(userId),
+        meta: {
+            numOfComponents: data.meta.num_of_components,
+            numOfExports: data.meta.num_of_exports,
+            numOfModules: data.meta.num_of_modules,
+            numOfDependencies: data.meta.num_of_dependencies,
+            numOfCommits: data.meta.num_of_commits,
+            numOfDeltas: data.meta.num_of_deltas,
+            analyzeDurationMsec: data.meta.analyze_duration_msec,
+            parseDurationMsec: data.meta.parse_duration_msec,
+            dateExtractionMsec: data.meta.date_extraction_msec,
+            durationMsec: data.meta.duration_msec,
+            cliVersion: data.meta.cli_version || "unknown",
+            cliParams: data.meta.cli_params,
+            cliConfig: data.meta.cli_config,
+            nodeVersion: data.meta.node_version,
+            argv: data.meta.argv,
             ...(
-                data.repository ? {
-                    repository: {
-                        scope: data.repository.scope,
-                        name: data.repository.name,
-                        url: data.repository.url,
-                        branch: data.repository.branch,
-                        initialCommitHash: data.repository.initialCommitHash,
-                    },
+                data.meta.device_info ? {
+                    deviceInfo: data.meta.device_info,
                 } : {}
             ),
-        }]);
+        },
+        ...(
+            data.repository ? {
+                repository: {
+                    scope: data.repository.scope,
+                    name: data.repository.name,
+                    url: data.repository.url,
+                    branch: data.repository.branch,
+                    initialCommitHash: data.repository.initialCommitHash,
+                },
+            } : {}
+        ),
+    });
+
+    // `timestamps: false` stops Mongoose's schema-level timestamps from overwriting the backdated
+    // createdAt/updatedAt set above.
+    await analysisDoc.save(analyzedAt ? { timestamps: false } : {});
 
     return analysisDoc;
 }

@@ -107,6 +107,16 @@ APP_BASE_URL="https://omlet.example.com"
 VITE_APP_BASE_URL="https://omlet.example.com"
 ```
 
+### Backfilling historical data
+
+Charts start at your first scan. To let the CLI record scans at past dates and fill in earlier history, set:
+
+```sh
+ALLOW_ANALYSIS_BACKFILL=true
+```
+
+This is off by default because it lets any token with write access insert data points anywhere on a workspace's timeline. Turn it on for the duration of a backfill and off again afterwards. See [Backfilling historical data](./docs/cli/backfilling-historical-data.md).
+
 ## Documentation
 
 Full user documentation lives in [`docs/`](./docs/README.md):

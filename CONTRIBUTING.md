@@ -19,6 +19,7 @@ Before you open an issue, please search the existing [Issues](https://github.com
 ## Reporting Bugs
 
 When filing an issue, please ensure the report is as comprehensive as possible:
+
 - **Use a clear and descriptive title.**
 - **Describe the exact steps to reproduce the problem.**
 - **Describe the behavior you observed and what you expected to see.**
@@ -28,6 +29,7 @@ When filing an issue, please ensure the report is as comprehensive as possible:
 ## Suggesting Enhancements
 
 Enhancement suggestions are tracked as GitHub issues. When creating an enhancement suggestion, please:
+
 - Use a clear and descriptive title.
 - Provide a step-by-step description of the suggested enhancement.
 - Explain why this enhancement would be useful to most Omlet users.
@@ -35,11 +37,13 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 ## Development Setup
 
 ### Prerequisites
+
 - **Node.js**: v20 or higher is required.
 - **Docker**: Required for running MongoDB and Redis locally.
 - **Rust**: Required if you are contributing to the CLI core.
 
 ### Webapp Setup
+
 1. Navigate to the webapp directory: `cd webapp`
 2. Install dependencies: `npm install`
 3. Start the development server: `npm run dev`
@@ -47,7 +51,9 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 The app will be accessible at `http://localhost:3001`.
 
 ### CLI Setup
+
 The CLI is located in the `cli/` directory. It uses Rust with Node bindings. To run the CLI from source against your local webapp:
+
 1. Navigate to the cli directory: `cd cli`
 2. Install dependencies: `npm install`
 3. Build the CLI: ` npm run build:dev`

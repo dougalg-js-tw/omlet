@@ -22,6 +22,7 @@ Coming from the hosted version at omlet.dev? See [Migrating from the hosted vers
   - [Tutorial: package version](./cli/custom-component-properties/tutorial-package-version.md)
   - [Example scripts](./cli/custom-component-properties/example-scripts.md)
 - [Set up regular scans](./cli/set-up-regular-scans.md)
+- [Backfilling historical data](./cli/backfilling-historical-data.md)
 - [Commands](./cli/commands/README.md)
   - [`init`](./cli/commands/init.md)
   - [`analyze`](./cli/commands/analyze.md)

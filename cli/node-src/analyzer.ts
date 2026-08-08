@@ -58,6 +58,11 @@ interface AnalyzeOptions {
         hookScript?: string;
     };
     showSummary: boolean;
+    /**
+     * ISO 8601 timestamp to record the analysis at, instead of the time it reaches the server.
+     * Used to backfill historical data — see docs/cli/commands/analyze.md.
+     */
+    analyzedAt?: string;
 }
 
 interface InitCmdOptions {
@@ -621,6 +626,7 @@ export interface AnalyzeResult {
         url?: string;
         initialCommitHash: string;
     };
+    analyzed_at?: string;
 }
 
 async function getProjectSetup(repoRoot: string, projectRoot: string, config: Config, opts: { failOnError?: boolean; } = {}) {
@@ -698,7 +704,7 @@ async function findInvalidDependencies(components:NativeComponent[], projectSetu
 
     return Object.values(invalidDependencies);
 }
-async function runAnalysis(repoRoot: string, repository: RepositoryInfo, projectRoot: string, config: Config, projectSetup: ProjectSetup, options: { dryRun?: boolean; cliVersion: string; quiet: boolean; }): Promise<AnalyzeResult> {
+async function runAnalysis(repoRoot: string, repository: RepositoryInfo, projectRoot: string, config: Config, projectSetup: ProjectSetup, options: { dryRun?: boolean; cliVersion: string; quiet: boolean; analyzedAt?: string; }): Promise<AnalyzeResult> {
     const startTime = performance.now();
 
     let analysisResult: NativeAnalyzeResult;
@@ -806,6 +812,7 @@ async function runAnalysis(repoRoot: string, repository: RepositoryInfo, project
             branch: repository.branch,
             initialCommitHash: repository.initialCommitHash,
         },
+        ...(options.analyzedAt ? { analyzed_at: options.analyzedAt } : {}),
     };
 }
 
@@ -1148,6 +1155,10 @@ export async function analyzeRepo(projectRoot: string, options: AnalyzeOptions) 
     logger.info(HTTP_PROXY_URL ? `Using proxy ${HTTP_PROXY_URL}` : "No proxy used");
 
     console.log(`Analyzing the project at ${resolvedProjectRoot}…${options.dryRun ? ` ${clr.dim("(dry-run)")}` : ""}\n`);
+
+    if (options.analyzedAt) {
+        console.log(`${clr.yellow("Backfill:")} recording this analysis at ${clr.bold(options.analyzedAt)}\n`);
+    }
 
     if (!await pathExists(resolvedProjectRoot)) {
         const error = new PathNotFound(resolvedProjectRoot);

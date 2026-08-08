@@ -70,6 +70,18 @@ Default: `false`. Adds detailed log output in the CLI.
 
 Scanned results are output locally to `omlet.out.json` only — nothing is uploaded. Useful for inspecting results before sending them to the web app.
 
+### `--analyzed-at`
+
+Records the analysis at a past date instead of the time it reaches the server, so it lands at that point on the dashboard's over-time charts. Takes an ISO 8601 date-time:
+
+```sh
+npx @omlet/cli analyze --analyzed-at 2025-03-01T00:00:00Z
+```
+
+Use this to backfill history for a repo you've only just started scanning. You normally won't pass it by hand — see [Backfilling historical data](../backfilling-historical-data.md), which walks through replaying a repo's git history.
+
+Requires `ALLOW_ANALYSIS_BACKFILL=true` on the Omlet server; otherwise the request is rejected with a `400`. Dates in the future are rejected by the CLI.
+
 ### `-h` / `--help`
 
 `omlet analyze -h` prints all available options with explanations.

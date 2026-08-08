@@ -1,0 +1,271 @@
+{
+ "components": [
+  {
+   "id": "@omlet/webapp:92f6b5d6c050f6d1367044e28b3d4f28c26c1cf291ce97120bef93ee4a1780ae:IconAdoptionByProject",
+   "name": "IconAdoptionByProject",
+   "export_ids": [
+    "@omlet/webapp:92f6b5d6c050f6d1367044e28b3d4f28c26c1cf291ce97120bef93ee4a1780ae:IconAdoptionByProject"
+   ],
+   "source": {
+    "symbol": "IconAdoptionByProject#0",
+    "source": {
+     "hash": "10012491933268975960",
+     "path": "src/frontend/library/icons/IconAdoptionByProject.tsx",
+     "package_name": "@omlet/webapp",
+     "mtype": "local"
+    }
+   },
+   "updated_at": "2024-01-02T10:59:27.000Z",
+   "dependencies": [],
+   "reverse_dependencies": [],
+   "props": [
+    {
+     "name": "color",
+     "default_value": {
+      "type": "String",
+      "value": "var(--label-secondary-color)"
+     }
+    }
+   ],
+   "package_name": "@omlet/webapp"
+  },
+  {
+   "id": "@omlet/webapp:b68f4f95ac98a00a10276475d7d0d5f0f555ff2ca144fcf3f4a6eb48ee8ba709:IconAdoptionOverTime",
+   "name": "IconAdoptionOverTime",
+   "export_ids": [
+    "@omlet/webapp:b68f4f95ac98a00a10276475d7d0d5f0f555ff2ca144fcf3f4a6eb48ee8ba709:IconAdoptionOverTime"
+   ],
+   "source": {
+    "symbol": "IconAdoptionOverTime#0",
+    "source": {
+     "hash": "3526523460117424196",
+     "path": "src/frontend/library/icons/IconAdoptionOverTime.tsx",
+     "package_name": "@omlet/webapp",
+     "mtype": "local"
+    }
+   },
+   "updated_at": "2024-01-02T10:59:27.000Z",
+   "dependencies": [],
+   "reverse_dependencies": [],
+   "props": [
+    {
+     "name": "color",
+     "default_value": {
+      "type": "String",
+      "value": "var(--label-secondary-color)"
+     }
+    }
+   ],
+   "package_name": "@omlet/webapp"
+  },
+  {
+   "id": "@omlet/webapp:7770d1c88123d8618410e4a52cb30d8b46bd34206dc1a4850950c8dd91d260e3:IconRegex",
+   "name": "IconRegex",
+   "export_ids": [
+    "@omlet/webapp:7770d1c88123d8618410e4a52cb30d8b46bd34206dc1a4850950c8dd91d260e3:IconRegex"
+   ],
+   "source": {
+    "symbol": "IconRegex#0",
+    "source": {
+     "hash": "16524228329481798453",
+     "path": "src/frontend/library/icons/IconRegex.tsx",
+     "package_name": "@omlet/webapp",
+     "mtype": "local"
+    }
+   },
+   "created_at": "2024-03-27T17:15:07.000Z",
+   "updated_at": "2024-03-27T17:15:07.000Z",
+   "dependencies": [],
+   "reverse_dependencies": [],
+   "props": [],
+   "package_name": "@omlet/webapp"
+  },
+  {
+   "id": "@omlet/webapp:5f3a68d3877ee4f35646ad51f6c72b8d7f0426b4be49d39823fe32ce2e37838b:IconUsageAccrossProjects",
+   "name": "IconUsageAccrossProjects",
+   "export_ids": [
+    "@omlet/webapp:5f3a68d3877ee4f35646ad51f6c72b8d7f0426b4be49d39823fe32ce2e37838b:IconUsageAccrossProjects"
+   ],
+   "source": {
+    "symbol": "IconUsageAccrossProjects#0",
+    "source": {
+     "hash": "8300065520307056185",
+     "path": "src/frontend/library/icons/IconUsageAccrossProjects.tsx",
+     "package_name": "@omlet/webapp",
+     "mtype": "local"
+    }
+   },
+   "updated_at": "2024-01-02T10:59:27.000Z",
+   "dependencies": [],
+   "reverse_dependencies": [],
+   "props": [
+    {
+     "name": "color",
+     "default_value": {
+      "type": "String",
+      "value": "var(--label-secondary-color)"
+     }
+    }
+   ],
+   "package_name": "@omlet/webapp"
+  }
+ ],
+ "exports": [
+  {
+   "name": "IconAdoptionByProject",
+   "module_id": {
+    "hash": "10012491933268975960",
+    "path": "src/frontend/library/icons/IconAdoptionByProject.tsx",
+    "package_name": "@omlet/webapp",
+    "mtype": "local"
+   },
+   "updated_at": 1704193167,
+   "resolvedType": false,
+   "inferredType": false,
+   "is_component": true,
+   "trace_to_declaration": [
+    {
+     "symbol": "IconAdoptionByProject#0",
+     "source": {
+      "hash": "10012491933268975960",
+      "path": "src/frontend/library/icons/IconAdoptionByProject.tsx",
+      "package_name": "@omlet/webapp",
+      "mtype": "local"
+     }
+    }
+   ]
+  },
+  {
+   "name": "IconAdoptionOverTime",
+   "module_id": {
+    "hash": "3526523460117424196",
+    "path": "src/frontend/library/icons/IconAdoptionOverTime.tsx",
+    "package_name": "@omlet/webapp",
+    "mtype": "local"
+   },
+   "updated_at": 1704193167,
+   "resolvedType": false,
+   "inferredType": false,
+   "is_component": true,
+   "trace_to_declaration": [
+    {
+     "symbol": "IconAdoptionOverTime#0",
+     "source": {
+      "hash": "3526523460117424196",
+      "path": "src/frontend/library/icons/IconAdoptionOverTime.tsx",
+      "package_name": "@omlet/webapp",
+      "mtype": "local"
+     }
+    }
+   ]
+  },
+  {
+   "name": "IconRegex",
+   "module_id": {
+    "hash": "16524228329481798453",
+    "path": "src/frontend/library/icons/IconRegex.tsx",
+    "package_name": "@omlet/webapp",
+    "mtype": "local"
+   },
+   "created_at": 1711559707,
+   "updated_at": 1711559707,
+   "resolvedType": false,
+   "inferredType": false,
+   "is_component": true,
+   "trace_to_declaration": [
+    {
+     "symbol": "IconRegex#0",
+     "source": {
+      "hash": "16524228329481798453",
+      "path": "src/frontend/library/icons/IconRegex.tsx",
+      "package_name": "@omlet/webapp",
+      "mtype": "local"
+     }
+    }
+   ]
+  },
+  {
+   "name": "IconUsageAccrossProjects",
+   "module_id": {
+    "hash": "8300065520307056185",
+    "path": "src/frontend/library/icons/IconUsageAccrossProjects.tsx",
+    "package_name": "@omlet/webapp",
+    "mtype": "local"
+   },
+   "updated_at": 1704193167,
+   "resolvedType": false,
+   "inferredType": false,
+   "is_component": true,
+   "trace_to_declaration": [
+    {
+     "symbol": "IconUsageAccrossProjects#0",
+     "source": {
+      "hash": "8300065520307056185",
+      "path": "src/frontend/library/icons/IconUsageAccrossProjects.tsx",
+      "package_name": "@omlet/webapp",
+      "mtype": "local"
+     }
+    }
+   ]
+  }
+ ],
+ "alias_map": {
+  "root": {
+   "name": "@omlet/webapp",
+   "path": "",
+   "version": "1.19.0",
+   "aliases": {},
+   "importMap": {
+    "@omlet/webapp/*": [
+     "*"
+    ]
+   },
+   "exportMap": {}
+  },
+  "packages": {}
+ },
+ "meta": {
+  "analyze_duration_msec": 35,
+  "date_extraction_msec": 279,
+  "num_of_commits": 199,
+  "num_of_components": 4,
+  "num_of_deltas": 2792,
+  "num_of_dependencies": 0,
+  "num_of_exports": 4,
+  "num_of_modules": 4,
+  "parse_duration_msec": 592,
+  "duration_msec": 2636,
+  "cli_version": "1.1.1",
+  "node_version": "v21.6.2",
+  "device_info": {
+   "os": "Darwin",
+   "arch": "arm64",
+   "version": "23.5.0"
+  },
+  "cli_params": {},
+  "cli_config": {
+   "include": [
+    "**/*.{js,jsx,ts,tsx}"
+   ],
+   "ignore": [
+    "**/node_modules/**",
+    "**/*.d.ts",
+    "**/stories/**/*",
+    "**/.storybook/**/*",
+    "**/*.stories.{jsx,tsx,js,ts}",
+    "**/*.{spec,test}.{jsx,tsx,js,ts}",
+    "**/{__test__,tests}/**/*.{jsx,tsx,js,ts}"
+   ],
+   "workspaces": {}
+  }
+ },
+ "setup_issues": [],
+ "parser_errors": [],
+ "repository": {
+  "scope": "zeplin",
+  "name": "omlet",
+  "url": "https://github.com/zeplin/omlet.git",
+  "branch": "test/latest-data-analyses",
+  "initialCommitHash": "58eb388747e0ded52e17c272de5ff310f71c133b"
+ }
+}

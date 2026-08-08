@@ -18,4 +18,5 @@ The CLI works with single repositories, monorepos, and setups where the design s
 - [Config file](./config-file/README.md) — `.omletrc` reference
 - [Custom component properties](./custom-component-properties/README.md) — add custom metadata via CLI hooks
 - [Set up regular scans](./set-up-regular-scans.md) — automate scans with CI
+- [Backfilling historical data](./backfilling-historical-data.md) — fill in charts for dates before your first scan
 - [CLI commands](./commands/README.md) — full command reference

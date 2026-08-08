@@ -174,6 +174,28 @@ interface AnalyzeCmdArgs {
     verify?: boolean;
     quiet: boolean;
     remoteLogin: boolean;
+    analyzedAt?: string;
+}
+
+class InvalidAnalyzedAt extends Error {}
+
+/**
+ * Validates `--analyzed-at` and normalizes it to an ISO 8601 string.
+ *
+ * The value ends up as the analysis' timestamp on the server, so reject anything ambiguous here
+ * rather than letting a silently-wrong date land on the timeline.
+ */
+function parseAnalyzedAt(input: string): string {
+    const parsed = new Date(input);
+    if (Number.isNaN(parsed.getTime())) {
+        throw new InvalidAnalyzedAt(`${clr.bold(input)} is not a valid date. Expected ISO 8601, e.g. 2025-03-01T00:00:00Z`);
+    }
+
+    if (parsed.getTime() > Date.now()) {
+        throw new InvalidAnalyzedAt(`${clr.bold(input)} is in the future.`);
+    }
+
+    return parsed.toISOString();
 }
 
 function handleAuthenticationError(error: AuthenticationError) {
@@ -201,6 +223,7 @@ program.command("analyze")
     .option("-v, --verbose", "Run the CLI in debug mode", false)
     .option("--tsconfig-path <path>", "Path to the tsconfig.json file")
     .option("--hook-script <path>", "Path to the CLI hook script")
+    .option("--analyzed-at <datetime>", "Record the analysis at a past date (ISO 8601) instead of now, to backfill historical data. Requires backfill to be enabled on the Omlet server.")
     .option("--no-color", "Disable color highlighted output")
     // .option("--no-verify", "Skip project setup verification")  Setup validation and this option is disabled until docs are updated
     // .option("-q, --quiet", "Report errors only", false)
@@ -212,6 +235,15 @@ program.command("analyze")
 
         if (logLevel) {
             setLogLevel(logLevel);
+        }
+
+        let analyzedAt: string | undefined;
+        try {
+            analyzedAt = args.analyzedAt ? parseAnalyzedAt(args.analyzedAt) : undefined;
+        } catch (err) {
+            console.error(`${clr.red("Invalid --analyzed-at value!")} ${(err as Error).message}\n`);
+
+            return beforeExit(1);
         }
 
         try {
@@ -258,6 +290,7 @@ program.command("analyze")
                 verifySetup: OMLET_VALIDATE, // args.verify ?? true,
                 cliParams,
                 quiet: true, // args.quiet,
+                analyzedAt,
             });
         } catch (e) {
             // Error logging and output is taken care of in `analyze`

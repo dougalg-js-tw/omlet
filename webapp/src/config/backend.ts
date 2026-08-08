@@ -46,6 +46,7 @@ interface BackendConfig {
     SHUTDOWN_DELAY: number;
     ENABLE_CLUSTER: boolean;
     TIME_SERIES_CHUNK_SIZE: number;
+    ALLOW_ANALYSIS_BACKFILL: boolean;
 }
 
 const config: BackendConfig = {
@@ -86,6 +87,9 @@ const config: BackendConfig = {
     SHUTDOWN_DELAY: readIntegerVar(process.env.SHUTDOWN_DELAY, isLocal ? 0 : 11000),
     ENABLE_CLUSTER: readBooleanVar(process.env.ENABLE_CLUSTER, !isLocal),
     TIME_SERIES_CHUNK_SIZE: readIntegerVar(process.env.TIME_SERIES_CHUNK_SIZE, 10),
+    // Lets clients backdate an analysis via `analyzed_at`. Off by default: it allows any token with
+    // write access to insert points anywhere on the workspace timeline.
+    ALLOW_ANALYSIS_BACKFILL: readBooleanVar(process.env.ALLOW_ANALYSIS_BACKFILL, false),
 };
 
 export { config, AppEnvType };
