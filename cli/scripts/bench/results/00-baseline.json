@@ -1,0 +1,82 @@
+{
+  "label": "baseline",
+  "repo": "/Users/dougal.graham/omlet-test-repos/sentry/sentry-1bc12ed398eb84ef0f64d1cbd28d6a487ca0fabd",
+  "include": null,
+  "git_commit": "811cb88",
+  "node_version": "v24.16.0",
+  "wall_ms": {
+    "min": 22654.775291,
+    "max": 29977.208792,
+    "mean": 25143.5,
+    "median": 22798.6,
+    "stddev": 3418.4,
+    "runs": [
+      22654.8,
+      22798.6,
+      29977.2
+    ]
+  },
+  "phases_ms": {
+    "total": {
+      "min": 21057,
+      "max": 26972,
+      "mean": 23085.3,
+      "median": 21227,
+      "stddev": 2749.2,
+      "runs": [
+        21057,
+        21227,
+        26972
+      ]
+    },
+    "parse": {
+      "min": 18915,
+      "max": 24311,
+      "mean": 20728,
+      "median": 18958,
+      "stddev": 2533.6,
+      "runs": [
+        18915,
+        18958,
+        24311
+      ]
+    },
+    "analyze": {
+      "min": 864,
+      "max": 1074,
+      "mean": 935,
+      "median": 867,
+      "stddev": 98.3,
+      "runs": [
+        864,
+        867,
+        1074
+      ]
+    },
+    "date_extraction": {
+      "min": 19,
+      "max": 33,
+      "mean": 24,
+      "median": 20,
+      "stddev": 6.4,
+      "runs": [
+        19,
+        20,
+        33
+      ]
+    }
+  },
+  "peak_rss_bytes": 788217856,
+  "fingerprint": {
+    "num_of_modules": 4753,
+    "num_of_components": 2791,
+    "num_of_exports": 6032,
+    "num_of_dependencies": 11336,
+    "num_of_deltas": 4776,
+    "components_len": 2791,
+    "exports_len": 6032,
+    "parser_errors_len": 27,
+    "invalid_dependencies_len": 0
+  },
+  "fingerprint_stable": true
+}
