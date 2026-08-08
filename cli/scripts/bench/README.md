@@ -47,28 +47,58 @@ npm run clean && npm run build:napi -- --release && npm run build:ts \
 ## Run
 
 ```bash
+./scripts/bench/wait-for-idle.sh          # block until load average is sane
 node scripts/bench/bench.mjs \
     --repo ~/omlet-test-repos/sentry/sentry-<commit> \
-    --runs 3 --warmup 1 \
+    --runs 5 --warmup 1 \
     --label my-change \
     --out scripts/bench/results/my-change.json
 ```
 
 Close other applications first, and never run a benchmark concurrently with a
-build — a parallel `cargo build` will dominate the measurement.
+build — a parallel `cargo build` will dominate the measurement. Always gate on
+`wait-for-idle.sh`: measurements taken at load average 16 came out 30-40%
+slower, and in one set two runs were disrupted badly enough (32 s and 72 s
+wall) to make mean and stddev meaningless. A trustworthy set has a stddev in
+the tens of milliseconds, not the hundreds.
 
-## Baseline
+## Profiling
 
-Recorded on an Apple M-series laptop, 10 cores, 16 GiB, Node v24.16.0,
-release build with `lto = true`:
+`scripts/bench/profile.sh <repo>` samples a run with the macOS `sample` tool.
+The release profile sets `debug = 1`, so samples carry Rust symbol names. Read
+the `Sort by top of stack` section for leaf costs and search the call graph for
+a specific function to get its share.
 
-| metric        | value        |
-| ------------- | ------------ |
-| wall (min)    | 22,655 ms    |
-| wall (median) | 22,799 ms    |
-| native total  | 21,057 ms    |
-| parse         | 18,915 ms    |
-| analyze       | 864 ms       |
-| peak RSS      | 752 MiB      |
+## Results
 
-Parsing is ~90% of native time, so that is where the headroom is.
+Apple M-series laptop, 10 cores, 16 GiB, Node v24.16.0, release build with
+`lto = true`, against the sentry corpus (4,753 modules).
+
+| stage                             | wall (median) | native | parse  | analyze | peak RSS |
+| --------------------------------- | ------------- | ------ | ------ | ------- | -------- |
+| baseline                          | 22,799 ms     | 21,057 | 18,915 | 864     | 752 MiB  |
+| compile hot-path regexes once     | 8,787 ms      | 6,377  | 3,971  | 987     | 808 MiB  |
+| parse files in parallel           | 5,731 ms      | 4,153  | 2,084  | 830     | 875 MiB  |
+| index declarations and scopes     | **5,207 ms**  | 3,856  | 1,843  | 807     | 866 MiB  |
+
+**4.38x faster end to end** (4.40x comparing best run to best run), with the
+correctness fingerprint byte-identical at every step.
+
+The three wins, in the order they mattered:
+
+1. `ModuleResolver::resolve_import_path` recompiled a `\w`-containing regex on
+   every import in the project. A `sample` profile put ~75% of parse time in
+   `Regex::new` alone. Hoisting it to `lazy_static!` cut wall clock by 62%.
+2. The parse loop was serial, so analyze used one of ten cores for ~90% of its
+   runtime. Reading and swc-parsing are `Send` and now run across all cores in
+   bounded batches; only the inspector visit, which builds `Rc` data, stays
+   single-threaded.
+3. `Module::get_declaration` and `get_scope` linear-scanned vectors that the
+   inspector had already built as hash maps.
+
+Parsing was ~90% of native time at baseline and is ~48% now. The remaining
+wall-clock budget is roughly: parse 1,843 ms, node-side JSON boundary and
+output write ~1,350 ms, other native work ~1,200 ms, analyze 807 ms — so the
+next candidates are the per-item `JSON.parse` at the napi boundary (the Rust
+side `serde_json`-serialises each component, dependency and export into a
+string that JS immediately parses) and the remaining serial inspector visit.
