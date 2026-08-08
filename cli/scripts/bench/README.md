@@ -84,6 +84,12 @@ Apple M-series laptop, 10 cores, 16 GiB, Node v24.16.0, release build with
 **4.38x faster end to end** (4.40x comparing best run to best run), with the
 correctness fingerprint byte-identical at every step.
 
+Every row above except the baseline was measured at load average < 4. How much
+that matters: re-running the final build at load average 13 gave a median of
+7,820 ms rather than 5,207 ms — a 50% swing from background load alone, on an
+identical binary (`results/04-final.json`). Quote a number from this benchmark
+only alongside the load it was taken at.
+
 The three wins, in the order they mattered:
 
 1. `ModuleResolver::resolve_import_path` recompiled a `\w`-containing regex on
